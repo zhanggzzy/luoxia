@@ -3,6 +3,8 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 
+from app.services.calibration import CalibrationService, RecognitionState
+
 
 @dataclass
 class SessionRecord:
@@ -18,6 +20,7 @@ class SessionManager:
     def __init__(self) -> None:
         self._sessions: dict[int, SessionRecord] = {}
         self._next_id = 1
+        self._calibration_service = CalibrationService()
 
     def start(self, user_id: int) -> dict:
         session = SessionRecord(
@@ -61,6 +64,49 @@ class SessionManager:
             "status": session.status,
             "summary": session.summary,
         }
+
+    def get_summary(self, session_id: int) -> dict:
+        session = self._get_session(session_id)
+        if not session.summary:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "SUMMARY_NOT_READY"},
+            )
+        return session.summary
+
+    def update_summary(
+        self,
+        session_id: int,
+        songs: list[dict[str, int]],
+        recognition_state: RecognitionState | None,
+    ) -> dict:
+        session = self._get_session(session_id)
+        if not session.summary:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "SUMMARY_NOT_READY"},
+            )
+
+        current_state = session.summary.get("recognition_state", "pending_calibration")
+        try:
+            next_state = self._calibration_service.resolve_state_after_summary_edit(
+                current_state=current_state,
+                requested_state=recognition_state,
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail={
+                    "code": "INVALID_STORED_RECOGNITION_STATE",
+                    "message": str(exc),
+                },
+            ) from exc
+
+        session.summary = {
+            "recognition_state": next_state,
+            "songs": songs,
+        }
+        return session.summary
 
     def _get_session(self, session_id: int) -> SessionRecord:
         session = self._sessions.get(session_id)
