@@ -1,11 +1,11 @@
+from datetime import datetime
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app.services.calibration import RecognitionState
-from app.services.session_manager import SessionManager
+from app.services.session_manager import session_manager
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
-session_manager = SessionManager()
 
 
 class SessionStartRequest(BaseModel):
@@ -21,6 +21,13 @@ class SessionSummarySong(BaseModel):
 class SessionSummaryPatchRequest(BaseModel):
     songs: list[SessionSummarySong]
     recognition_state: RecognitionState | None = None
+
+
+class ManualSessionCreateRequest(BaseModel):
+    user_id: int
+    start_time: datetime
+    end_time: datetime
+    songs: list[SessionSummarySong]
 
 
 @router.post("/start")
@@ -60,4 +67,20 @@ def patch_session_summary(session_id: int, payload: SessionSummaryPatchRequest) 
         session_id=session_id,
         songs=songs,
         recognition_state=payload.recognition_state,
+    )
+
+
+@router.post("/manual")
+def create_manual_session(payload: ManualSessionCreateRequest) -> dict:
+    songs: list[dict[str, int]] = []
+    for song in payload.songs:
+        song_item = {"song_id": song.song_id, "total_rounds": song.total_rounds}
+        if song.total_seconds is not None:
+            song_item["total_seconds"] = song.total_seconds
+        songs.append(song_item)
+    return session_manager.create_manual_session(
+        user_id=payload.user_id,
+        start_time=payload.start_time,
+        end_time=payload.end_time,
+        songs=songs,
     )
