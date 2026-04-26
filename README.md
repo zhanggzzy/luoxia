@@ -1,37 +1,39 @@
 ﻿# Guqin Practice MVP
 
-## Backend
+## 一、独立开发环境（推荐）
 
-Clean-machine setup and run:
+### 方案 A：Docker（完全隔离，不污染全局）
 
-1. Create venv:
-   - `python -m venv .venv`
-2. Activate venv:
-   - PowerShell: `\.venv\Scripts\Activate.ps1`
-3. Install backend deps:
-   - `cd backend`
-   - `python -m pip install -e ".[dev]"`
-4. Run all backend tests:
-   - `python -m pytest -v`
-5. Start API:
-   - `python -m uvicorn app.main:app --reload`
+```powershell
+cd D:\Workspace\luoxia\.worktrees\feature-guqin-mvp
+docker compose up --build
+```
 
-## Frontend
+- 前端：`http://localhost:5173`
+- 后端：`http://localhost:8000`
 
-1. Install deps:
-   - `cd frontend`
-   - `npm install`
-2. Start app:
-   - `npm run dev`
-3. Run tests:
-   - `npm test`
-4. Build:
-   - `npm run build`
+### 方案 B：项目内本地环境
 
-## Core API Walkthrough
+#### Backend（项目内 `.venv`）
 
-1. `POST /auth/sms/send` and `POST /auth/sms/login`
-2. `POST /sessions/start` -> `pause`/`resume` -> `stop`
-3. `GET/PATCH /sessions/{id}/summary` for calibration edits
-4. `POST /sessions/manual` for manual backfill
-5. `GET /stats/calendar`, `GET /stats/songs`, `GET /stats/sessions`
+```powershell
+cd D:\Workspace\luoxia\.worktrees\feature-guqin-mvp\backend
+.\scripts\bootstrap.ps1
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+#### Frontend（项目内 `node_modules`）
+
+```powershell
+cd D:\Workspace\luoxia\.worktrees\feature-guqin-mvp\frontend
+.\scripts\bootstrap.ps1
+npm run dev -- --host --port 5173
+```
+
+## 二、核心接口
+
+1. `POST /auth/sms/send`、`POST /auth/sms/login`
+2. `POST /sessions/start` -> `pause/resume/stop`
+3. `GET/PATCH /sessions/{id}/summary`
+4. `POST /sessions/manual`
+5. `GET /stats/calendar`、`GET /stats/songs`、`GET /stats/sessions`

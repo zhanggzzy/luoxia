@@ -1,49 +1,71 @@
-﻿import { useState } from "react";
+﻿import { Button, Card, DatePicker, Form, InputNumber, Space, Typography, message } from "antd";
+import dayjs from "dayjs";
+import { useState } from "react";
 
 import { apiRequest } from "../../shared/api/client";
 
 export default function ManualEntryPage() {
-  const [startTime, setStartTime] = useState("2026-04-25T10:00:00+00:00");
-  const [endTime, setEndTime] = useState("2026-04-25T10:30:00+00:00");
+  const [startTime, setStartTime] = useState(dayjs("2026-04-25T10:00:00+00:00"));
+  const [endTime, setEndTime] = useState(dayjs("2026-04-25T10:30:00+00:00"));
   const [songId, setSongId] = useState(1);
   const [totalRounds, setTotalRounds] = useState(1);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    await apiRequest("/sessions/manual", "POST", {
-      user_id: 1,
-      start_time: startTime,
-      end_time: endTime,
-      songs: [{ song_id: songId, total_rounds: totalRounds }],
-    });
+    setSubmitting(true);
+    try {
+      await apiRequest("/sessions/manual", "POST", {
+        user_id: 1,
+        start_time: startTime.toISOString(),
+        end_time: endTime.toISOString(),
+        songs: [{ song_id: songId, total_rounds: totalRounds }],
+      });
+      message.success("补录已提交");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <main className="practice-page">
-      <h1>手动补录</h1>
-      <p className="subtitle">填写开始结束时间与练习遍数</p>
-      <label htmlFor="manual-start">开始时间</label>
-      <input id="manual-start" onChange={(event) => setStartTime(event.target.value)} type="text" value={startTime} />
-      <label htmlFor="manual-end">结束时间</label>
-      <input id="manual-end" onChange={(event) => setEndTime(event.target.value)} type="text" value={endTime} />
-      <label htmlFor="manual-song">曲目 ID</label>
-      <input
-        id="manual-song"
-        min={1}
-        onChange={(event) => setSongId(Number(event.target.value) || 1)}
-        type="number"
-        value={songId}
-      />
-      <label htmlFor="manual-rounds">遍数</label>
-      <input
-        id="manual-rounds"
-        min={1}
-        onChange={(event) => setTotalRounds(Number(event.target.value) || 1)}
-        type="number"
-        value={totalRounds}
-      />
-      <button className="primary-action" onClick={handleSubmit} type="button">
-        提交补录
-      </button>
-    </main>
+    <div className="page-wrap">
+      <Card variant="borderless" title="手动补录">
+        <Typography.Paragraph type="secondary">填写开始结束时间与练习遍数</Typography.Paragraph>
+        <Form layout="vertical">
+          <Space direction="vertical" size={12} style={{ width: "100%" }}>
+            <Form.Item label="开始时间">
+              <DatePicker
+                onChange={(value) => value && setStartTime(value)}
+                showTime
+                style={{ width: "100%" }}
+                value={startTime}
+              />
+            </Form.Item>
+            <Form.Item label="结束时间">
+              <DatePicker
+                onChange={(value) => value && setEndTime(value)}
+                showTime
+                style={{ width: "100%" }}
+                value={endTime}
+              />
+            </Form.Item>
+            <Form.Item label="曲目 ID">
+              <InputNumber min={1} onChange={(value) => setSongId(Number(value) || 1)} style={{ width: "100%" }} value={songId} />
+            </Form.Item>
+            <Form.Item label="遍数">
+              <InputNumber
+                min={1}
+                onChange={(value) => setTotalRounds(Number(value) || 1)}
+                style={{ width: "100%" }}
+                value={totalRounds}
+              />
+            </Form.Item>
+            <Button block loading={submitting} onClick={handleSubmit} size="large" type="primary">
+              提交补录
+            </Button>
+          </Space>
+        </Form>
+      </Card>
+    </div>
   );
 }
+

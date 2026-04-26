@@ -26,7 +26,8 @@ describe("StatsPage", () => {
     );
 
     expect(await screen.findByText("会话 #1")).toBeInTheDocument();
-    expect(screen.getByText("曲目 1 · 3 遍")).toBeInTheDocument();
+    expect(screen.getByText("曲目 1")).toBeInTheDocument();
+    expect(screen.getByText("3 遍")).toBeInTheDocument();
     expect(apiRequest).toHaveBeenCalledWith("/stats/calendar?user_id=1");
     expect(apiRequest).toHaveBeenCalledWith("/stats/songs?user_id=1");
     expect(apiRequest).toHaveBeenCalledWith("/stats/sessions?user_id=1");

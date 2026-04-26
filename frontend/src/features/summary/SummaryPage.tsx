@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import { Button, Card, Form, InputNumber, Space, Typography, message } from "antd";
+import { useState } from "react";
 
 import { apiRequest } from "../../shared/api/client";
 
@@ -16,48 +17,49 @@ export default function SummaryPage() {
     setSaving(true);
     try {
       await apiRequest(`/sessions/${sessionId}/summary`, "PATCH", { songs });
+      message.success("保存成功");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <main className="practice-page">
-      <h1>总结编辑</h1>
-      <p className="subtitle">校准每首曲目的遍数后保存</p>
+    <div className="page-wrap">
+      <Card variant="borderless" title="练习总结编辑">
+        <Typography.Paragraph type="secondary">校准每首曲目的遍数后保存</Typography.Paragraph>
 
-      <label htmlFor="summary-session-id">会话 ID</label>
-      <input
-        id="summary-session-id"
-        min={1}
-        onChange={(event) => setSessionId(Number(event.target.value) || 1)}
-        type="number"
-        value={sessionId}
-      />
+        <Form layout="vertical">
+          <Form.Item label="会话 ID">
+            <InputNumber min={1} onChange={(value) => setSessionId(Number(value) || 1)} style={{ width: "100%" }} value={sessionId} />
+          </Form.Item>
 
-      {songs.map((song, index) => (
-        <div key={song.song_id}>
-          <label htmlFor={`rounds-${song.song_id}`}>曲目 {song.song_id} 遍数</label>
-          <input
-            id={`rounds-${song.song_id}`}
-            min={1}
-            onChange={(event) => {
-              const next = [...songs];
-              next[index] = {
-                ...next[index],
-                total_rounds: Number(event.target.value) || 1,
-              };
-              setSongs(next);
-            }}
-            type="number"
-            value={song.total_rounds}
-          />
-        </div>
-      ))}
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {songs.map((song, index) => (
+              <Form.Item key={song.song_id} label={`曲目 ${song.song_id} 遍数`}>
+                <InputNumber
+                  aria-label={`曲目 ${song.song_id} 遍数`}
+                  min={1}
+                  onChange={(value) => {
+                    const next = [...songs];
+                    next[index] = {
+                      ...next[index],
+                      total_rounds: Number(value) || 1,
+                    };
+                    setSongs(next);
+                  }}
+                  style={{ width: "100%" }}
+                  value={song.total_rounds}
+                />
+              </Form.Item>
+            ))}
+          </Space>
 
-      <button className="primary-action" disabled={saving} onClick={handleSave} type="button">
-        保存
-      </button>
-    </main>
+          <Button aria-label="保存" block disabled={saving} onClick={handleSave} size="large" type="primary">
+            保存
+          </Button>
+        </Form>
+      </Card>
+    </div>
   );
 }
+

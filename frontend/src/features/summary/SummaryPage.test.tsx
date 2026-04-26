@@ -18,7 +18,7 @@ describe("SummaryPage", () => {
     await user.clear(roundsInput);
     await user.type(roundsInput, "4");
 
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    await user.click(screen.getByRole("button", { name: /保存/ }));
 
     expect(apiRequest).toHaveBeenCalledWith("/sessions/1/summary", "PATCH", {
       songs: [{ song_id: 1, total_rounds: 4 }],

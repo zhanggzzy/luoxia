@@ -1,7 +1,7 @@
-﻿import { render, screen } from "@testing-library/react";
+﻿import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SessionDetailPage from "./SessionDetailPage";
 import { apiRequest } from "../../shared/api/client";
@@ -16,6 +16,10 @@ vi.mock("../../shared/api/client", () => ({
 }));
 
 describe("SessionDetailPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("shows calibration hint for pending_calibration state", async () => {
     render(
       <MemoryRouter initialEntries={["/stats/session/12"]}>
@@ -40,11 +44,10 @@ describe("SessionDetailPage", () => {
     );
 
     const input = await screen.findByLabelText("次数");
-    await user.clear(input);
-    await user.type(input, "5");
-    await user.click(screen.getByRole("button", { name: "保存" }));
+    fireEvent.change(input, { target: { value: "5" } });
+    await user.click(screen.getByRole("button", { name: /保存/ }));
 
-    expect(apiRequest).toHaveBeenCalledWith("/sessions/9/summary", "PATCH", {
+    expect(apiRequest).toHaveBeenLastCalledWith("/sessions/9/summary", "PATCH", {
       songs: [{ song_id: 1, total_rounds: 5 }],
       recognition_state: "pending_calibration",
     });

@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+﻿import { Alert, Card, List, Space, Spin, Tag, Typography } from "antd";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { apiRequest } from "../../shared/api/client";
@@ -25,6 +26,7 @@ export default function StatsPage() {
   const [calendarDays, setCalendarDays] = useState<CalendarDay[]>([]);
   const [songsSummary, setSongsSummary] = useState<SongSummary[]>([]);
   const [sessions, setSessions] = useState<SessionSummaryRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
@@ -38,37 +40,66 @@ export default function StatsPage() {
       setSessions(sessionsRes.sessions ?? []);
     };
 
-    load().catch(() => {
-      setCalendarDays([]);
-      setSongsSummary([]);
-      setSessions([]);
-    });
+    load()
+      .catch(() => {
+        setCalendarDays([]);
+        setSongsSummary([]);
+        setSessions([]);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
+  if (loading) {
+    return (
+      <div className="page-wrap center-page">
+        <Spin size="large" />
+      </div>
+    );
+  }
+
   return (
-    <main className="practice-page">
-      <h1>统计</h1>
+    <div className="page-wrap stack-gap">
+      <Typography.Title level={2} style={{ marginBottom: 0 }}>
+        统计
+      </Typography.Title>
       <PracticeCalendar days={calendarDays} />
 
-      <section>
-        <h2>曲目汇总</h2>
-        <ul>
-          {songsSummary.map((song) => (
-            <li key={song.song_id}>{`曲目 ${song.song_id} · ${song.total_rounds} 遍`}</li>
-          ))}
-        </ul>
-      </section>
+      <Card size="small" title="曲目汇总">
+        {songsSummary.length === 0 ? (
+          <Alert message="暂无曲目数据" type="info" />
+        ) : (
+          <List
+            dataSource={songsSummary}
+            renderItem={(song) => (
+              <List.Item>
+                <Space>
+                  <Tag color="purple">{`曲目 ${song.song_id}`}</Tag>
+                  <span>{`${song.total_rounds} 遍`}</span>
+                  <span>{`${song.total_seconds} 秒`}</span>
+                </Space>
+              </List.Item>
+            )}
+          />
+        )}
+      </Card>
 
-      <section>
-        <h2>会话列表</h2>
-        <ul>
-          {sessions.map((session) => (
-            <li key={session.id}>
-              <Link to={`/stats/session/${session.id}`}>{`会话 #${session.id}`}</Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
+      <Card size="small" title="会话列表">
+        {sessions.length === 0 ? (
+          <Alert message="暂无会话记录" type="info" />
+        ) : (
+          <List
+            dataSource={sessions}
+            renderItem={(session) => (
+              <List.Item>
+                <Space>
+                  <Link to={`/stats/session/${session.id}`}>{`会话 #${session.id}`}</Link>
+                  <Tag color={session.recognition_state === "ok" ? "green" : "orange"}>{session.recognition_state}</Tag>
+                </Space>
+              </List.Item>
+            )}
+          />
+        )}
+      </Card>
+    </div>
   );
 }

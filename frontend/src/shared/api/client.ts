@@ -5,7 +5,10 @@ export async function apiRequest<T>(
   method: HttpMethod = "GET",
   body?: unknown,
 ): Promise<T> {
-  const response = await fetch(path, {
+  const baseUrl = import.meta.env.VITE_API_BASE ?? "";
+  const url = `${baseUrl}${path}`;
+
+  const response = await fetch(url, {
     method,
     headers: {
       "Content-Type": "application/json",

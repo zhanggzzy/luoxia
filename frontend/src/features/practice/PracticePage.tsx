@@ -1,4 +1,6 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { PauseCircleOutlined, PlayCircleOutlined, StopOutlined } from "@ant-design/icons";
+import { Button, Card, Col, Row, Space, Typography } from "antd";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 function formatSeconds(totalSeconds: number): string {
@@ -15,12 +17,6 @@ export default function PracticePage() {
   const [paused, setPaused] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const handleEnd = () => {
-    setStarted(false);
-    setPaused(false);
-    setElapsedSeconds(0);
-  };
-
   useEffect(() => {
     if (!started || paused) {
       return;
@@ -35,40 +31,64 @@ export default function PracticePage() {
 
   const timerLabel = useMemo(() => formatSeconds(elapsedSeconds), [elapsedSeconds]);
 
+  const handleStart = () => {
+    setStarted(true);
+    setPaused(false);
+    setElapsedSeconds(0);
+  };
+
+  const handleEnd = () => {
+    setStarted(false);
+    setPaused(false);
+    setElapsedSeconds(0);
+    navigate("/summary");
+  };
+
   if (!started) {
     return (
-      <main className="practice-page">
-        <h1>古琴练习</h1>
-        <p className="subtitle">开始一次新的练习记录</p>
-        <button className="primary-action" onClick={() => setStarted(true)} type="button">
-          开始练习
-        </button>
-        <div className="secondary-actions">
-          <button className="secondary-action" onClick={() => navigate("/manual")} type="button">
-            补录
-          </button>
-          <button className="secondary-action" onClick={() => navigate("/stats")} type="button">
-            统计
-          </button>
-        </div>
-      </main>
+      <div className="page-wrap center-page">
+        <Card title="古琴练习" variant="borderless" style={{ width: "100%" }}>
+          <Typography.Paragraph type="secondary">开始一次新的练习记录</Typography.Paragraph>
+          <Space direction="vertical" size={14} style={{ width: "100%" }}>
+            <Button aria-label="开始练习" block icon={<PlayCircleOutlined />} onClick={handleStart} size="large" type="primary">
+              开始练习
+            </Button>
+            <Row gutter={12}>
+              <Col span={12}>
+                <Button block onClick={() => navigate("/manual")}>补录</Button>
+              </Col>
+              <Col span={12}>
+                <Button block onClick={() => navigate("/stats")}>统计</Button>
+              </Col>
+            </Row>
+          </Space>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <main className="practice-page">
-      <h1>练习进行中</h1>
-      <p className="timer" aria-label="timer">
-        {timerLabel}
-      </p>
-      <div className="active-actions">
-        <button className="secondary-action" onClick={() => setPaused((value) => !value)} type="button">
-          {paused ? "继续" : "暂停"}
-        </button>
-        <button className="danger-action" onClick={handleEnd} type="button">
-          结束
-        </button>
-      </div>
-    </main>
+    <div className="page-wrap center-page">
+      <Card title="练习进行中" variant="borderless" style={{ width: "100%" }}>
+        <div aria-label="timer" className="timer-number">
+          {timerLabel}
+        </div>
+        <Space direction="vertical" size={12} style={{ width: "100%" }}>
+          <Button
+            aria-label={paused ? "继续" : "暂停"}
+            block
+            icon={paused ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
+            onClick={() => setPaused((value) => !value)}
+            size="large"
+          >
+            {paused ? "继续" : "暂停"}
+          </Button>
+          <Button aria-label="结束" block danger icon={<StopOutlined />} onClick={handleEnd} size="large" type="primary">
+            结束
+          </Button>
+        </Space>
+      </Card>
+    </div>
   );
 }
+
